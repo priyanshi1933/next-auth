@@ -1,15 +1,15 @@
+import { connectToDatabase } from './../lib/db';
 import NextAuth, { CredentialsSignin } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialProvider from "next-auth/providers/credentials";
+import authConfig from "./auth.config";
 import { User } from "./models/userModel";
 import { compare } from "bcryptjs";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
+  ...authConfig,
   providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    }),
+    ...authConfig.providers.filter((p) => p.id !== "credentials"),
     CredentialProvider({
       name: "Credentials",
       credentials: {
@@ -31,14 +31,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         //Connection with database here
+        await connectToDatabase();
         const user = await User.findOne({ email }).select("+password");
         if (!user) throw new CredentialsSignin("Invalid Email or Password");
         if (!user.password)
           throw new CredentialsSignin("Invalid Email or Password");
         const isMatch = await compare(password, user.password);
         if (!isMatch) throw new CredentialsSignin("Invalid Email or Password");
-        return {name:user.name,email:user.email,id:user._id};
+        return { name: user.name, email: user.email, id: user._id };
       },
     }),
   ],
+  pages:{
+    signIn:"/login",
+  }
 });
