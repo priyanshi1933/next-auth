@@ -1,5 +1,6 @@
 import { connectToDatabase } from './../lib/db';
-import NextAuth, { CredentialsSignin } from "next-auth";
+import NextAuth, { AuthError, CredentialsSignin } from "next-auth";
+
 import GoogleProvider from "next-auth/providers/google";
 import CredentialProvider from "next-auth/providers/credentials";
 import authConfig from "./auth.config";
@@ -10,6 +11,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   ...authConfig,
   providers: [
     ...authConfig.providers.filter((p) => p.id !== "credentials"),
+     GoogleProvider({
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    }),
     CredentialProvider({
       name: "Credentials",
       credentials: {
@@ -44,5 +49,27 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   ],
   pages:{
     signIn:"/login",
-  }
+  },
+    callbacks: {
+    async signIn({ user, account }) {
+      if (account?.provider === "google") {
+        try {
+          await connectToDatabase();
+          const alreadyUser = await User.findOne({ email: user.email });
+          if (!alreadyUser) {
+            await User.create({ 
+              email: user.email, 
+              name: user.name, 
+              image: user.image, 
+              googleId: user.id 
+            });
+          }
+          return true;
+        } catch (error) {
+          return false; 
+        }
+      }
+      return true;
+    },
+  },
 });

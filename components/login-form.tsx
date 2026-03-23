@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { loginHandler } from "@/src/actions/login";
+import { handleGoogleLogin } from "@/src/actions/auth";
 import {
   Card,
   CardContent,
@@ -41,6 +42,11 @@ export default function LoginForm() {
         </form>
       </CardContent>
       <CardFooter className="flex flex-col gap-4">
+         <form action={handleGoogleLogin} className="flex flex-col gap-4">
+        <Button type="submit" variant={"outline"}>
+            Login With Google
+          </Button>
+          </form>
         <Link href="/signup">Don't have an account? Signup</Link>
       </CardFooter>
     </Card>
